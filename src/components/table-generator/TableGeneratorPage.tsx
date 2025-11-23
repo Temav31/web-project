@@ -1,70 +1,63 @@
-import { useState } from 'react';
-import { TableConfig, TableFilter } from '../../types';
-import { generateTableData, applyTableFilter } from '../../utils/tableUtils';
-import DynamicTable from './DynamicTable';
-import TableSizeForm from './TableSizeForm';
-import TableFilters, { defaultFilterValues, type FilterFormValues } from './TableFilters';
-import { defaultSizeTable } from './TableSizeForm';
+import { useState, useMemo, useCallback } from 'react';
+import { TableConfig, TableFilter, TableCell } from '../../types';
+import { generateTableData, applyTableSort } from '../../utils/tableUtils';
+import TableGeneratorTable from './TableGeneratorTable';
+import TableGeneratorSizeForm from './TableGeneratorSizeForm';
+import TableGeneratorFilters, { defaultTableGeneratorFilterValues, type TableGeneratorFilterValues } from './TableGeneratorFilters';
+import { defaultTableGeneratorSize } from './TableGeneratorSizeForm';
+
+/**
+ * Страница для генерации динамических таблиц с возможностью сортировки
+ */
+
+const convertTableCellsToNumbers = (cells: TableCell[][]): number[][] => {
+  return cells.map(row => row.map(cell => cell.value));
+};
 
 const TableGeneratorPage = () => {
-  const [config, setConfig] = useState<TableConfig>(defaultSizeTable);
-  const [tableData, setTableData] = useState<number[][]>([]);
-  const [originalTableData, setOriginalTableData] = useState<number[][]>([]);
-  const [filter, setFilter] = useState<FilterFormValues>(defaultFilterValues);
+  const [tableGeneratorConfig, setTableGeneratorConfig] = useState<TableConfig>(defaultTableGeneratorSize);
+  const [originalTableGeneratorCells, setOriginalTableGeneratorCells] = useState<TableCell[][]>([]);
+  const [tableGeneratorFilter, setTableGeneratorFilter] = useState<TableGeneratorFilterValues>(defaultTableGeneratorFilterValues);
+  const [appliedTableGeneratorFilter, setAppliedTableGeneratorFilter] = useState<TableGeneratorFilterValues>(defaultTableGeneratorFilterValues);
 
-  const handleApply = (dataConfig: TableConfig) => {
-    
-    setConfig(dataConfig);
 
-    const generated = generateTableData(dataConfig.rows, dataConfig.cols);
-    const values = generated.map(row => row.map(cell => cell.value));
+  const displayedTableGeneratorData = useMemo(() => {
+    if (originalTableGeneratorCells.length === 0) return [];
     
-    setTableData(values);
-    setOriginalTableData(values);
+    const sortedTableGenerator = applyTableSort(
+      originalTableGeneratorCells,
+      appliedTableGeneratorFilter.direction,
+      appliedTableGeneratorFilter.target,
+      appliedTableGeneratorFilter.targetIndex
+    );
     
-    setFilter(defaultFilterValues);
-  };
+    return convertTableCellsToNumbers(sortedTableGenerator);
+  }, [originalTableGeneratorCells, appliedTableGeneratorFilter]);
 
-  const handleFilterChange = (newFilter: TableFilter) => {
-    // Преобразуем TableFilter в FilterFormValues для состояния
-    setFilter({
-      direction: newFilter.direction,
-      target: newFilter.target,
-      targetIndex: newFilter.targetIndex ?? 0,
+  const handleApplyTableGenerator = useCallback((dataConfig: TableConfig) => {
+    setTableGeneratorConfig(dataConfig);
+    const generatedTableData = generateTableData(dataConfig.rows, dataConfig.cols);
+    setOriginalTableGeneratorCells(generatedTableData);
+    setTableGeneratorFilter(defaultTableGeneratorFilterValues);
+    setAppliedTableGeneratorFilter(defaultTableGeneratorFilterValues);
+  }, []);
+
+  const handleTableGeneratorFilterChange = useCallback((newTableGeneratorFilter: TableFilter) => {
+    setTableGeneratorFilter({
+      direction: newTableGeneratorFilter.direction,
+      target: newTableGeneratorFilter.target,
+      targetIndex: newTableGeneratorFilter.targetIndex ?? 0,
     });
-  };
+  }, []);
 
-  const handleApplyFilter = () => {
-    if (originalTableData.length > 0) {
-      // Преобразуем исходные данные обратно в формат TableCell для фильтрации
-      const tableCells = originalTableData.map((row, rowIdx) =>
-        row.map((value, colIdx) => ({
-          value,
-          rowIndex: rowIdx,
-          colIndex: colIdx,
-        }))
-      );
+  const handleApplyTableGeneratorFilter = useCallback((filterValues: TableGeneratorFilterValues) => {
+    setAppliedTableGeneratorFilter(filterValues);
+  }, []);
 
-      const filtered = applyTableFilter(
-        tableCells,
-        filter.direction,
-        filter.target,
-        filter.targetIndex
-      );
-
-      const filteredValues = filtered.map(row => row.map(cell => cell.value));
-      setTableData(filteredValues);
-    }
-  };
-
-  const handleResetFilter = () => {
-    // Сбрасываем фильтр к начальным значениям
-    setFilter(defaultFilterValues);
-    // Восстанавливаем таблицу к исходному виду
-    if (originalTableData.length > 0) {
-      setTableData(originalTableData);
-    }
-  };
+  const handleResetTableGeneratorFilter = useCallback(() => {
+    setTableGeneratorFilter(defaultTableGeneratorFilterValues);
+    setAppliedTableGeneratorFilter(defaultTableGeneratorFilterValues);
+  }, []);
 
   return (
     <div className="space-y-6">
@@ -73,24 +66,23 @@ const TableGeneratorPage = () => {
       </h2>
 
       <div className="bg-white rounded-lg shadow-md p-4 sm:p-6 space-y-4">
-        <TableSizeForm onApply={handleApply} initialConfig={config} />
+        <TableGeneratorSizeForm onApply={handleApplyTableGenerator} initialConfig={tableGeneratorConfig} />
 
-        {/* Фильтры (показываются только если таблица создана) */}
-        {tableData.length > 0 && (
-          <TableFilters
-            filter={filter}
-            onFilterChange={handleFilterChange}
-            onApplyFilter={handleApplyFilter}
-            onResetFilter={handleResetFilter}
-            maxRows={config.rows}
-            maxCols={config.cols}
+        {displayedTableGeneratorData.length > 0 && (
+          <TableGeneratorFilters
+            filter={tableGeneratorFilter}
+            onFilterChange={handleTableGeneratorFilterChange}
+            onApplyFilter={handleApplyTableGeneratorFilter}
+            onResetFilter={handleResetTableGeneratorFilter}
+            maxRows={tableGeneratorConfig.rows}
+            maxCols={tableGeneratorConfig.cols}
           />
         )}
       </div>
 
-      {tableData.length > 0 && (
+      {displayedTableGeneratorData.length > 0 && (
         <div className="mt-6 overflow-x-auto">
-          <DynamicTable data={tableData} />
+          <TableGeneratorTable data={displayedTableGeneratorData} />
         </div>
       )}
     </div>

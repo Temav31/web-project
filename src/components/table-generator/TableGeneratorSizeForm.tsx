@@ -1,42 +1,46 @@
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { TableConfig } from '../../types';
+import { TABLE_SIZE_MIN, TABLE_SIZE_MAX, INPUT_BASE_CLASSES, INPUT_ERROR_CLASSES, INPUT_NORMAL_CLASSES, BUTTON_PRIMARY_CLASSES } from '../../constants';
 
-interface TableSizeFormProps {
+/**
+ * Компонент выбора размера страницы
+ */
+
+type TableGeneratorSizeFormProps = {
   onApply: (config: TableConfig) => void;
   initialConfig?: TableConfig;
-}
+};
 
-type FormValues = {
+type TableGeneratorSizeFormValues = {
   rows: number;
   cols: number;
 };
 
-export const defaultSizeTable: FormValues = {
+export const defaultTableGeneratorSize: TableGeneratorSizeFormValues = {
   rows: 5,
   cols: 5,
 };
 
-const TableSizeForm = ({ onApply, initialConfig }: TableSizeFormProps) => {
-  // Инициализация Formik для размеров таблицы
-  const formik = useFormik<FormValues>({
-    initialValues: initialConfig || defaultSizeTable,
+const TableGeneratorSizeForm = ({ onApply, initialConfig }: TableGeneratorSizeFormProps) => {
+  const formik = useFormik<TableGeneratorSizeFormValues>({
+    initialValues: initialConfig || defaultTableGeneratorSize,
     validateOnChange: true,
     validateOnBlur: true,
     enableReinitialize: true,
     validationSchema: Yup.object({
       rows: Yup.number()
         .typeError('Должно быть числом')
-        .min(1, 'Должно быть не менее 1')
-        .max(50, 'Должно быть не более 50')
+        .min(TABLE_SIZE_MIN, `Должно быть не менее ${TABLE_SIZE_MIN}`)
+        .max(TABLE_SIZE_MAX, `Должно быть не более ${TABLE_SIZE_MAX}`)
         .required('Обязательное поле'),
       cols: Yup.number()
         .typeError('Должно быть числом')
-        .min(1, 'Должно быть не менее 1')
-        .max(50, 'Должно быть не более 50')
+        .min(TABLE_SIZE_MIN, `Должно быть не менее ${TABLE_SIZE_MIN}`)
+        .max(TABLE_SIZE_MAX, `Должно быть не более ${TABLE_SIZE_MAX}`)
         .required('Обязательное поле'),
     }),
-    onSubmit: (values: FormValues) => {
+    onSubmit: (values: TableGeneratorSizeFormValues) => {
       onApply(values);
     },
   });
@@ -55,21 +59,21 @@ const TableSizeForm = ({ onApply, initialConfig }: TableSizeFormProps) => {
               htmlFor="rows"
               className="block text-sm font-medium text-gray-700 mb-2"
             >
-              Количество строк (1-50)
+              Количество строк ({TABLE_SIZE_MIN}-{TABLE_SIZE_MAX})
             </label>
             <input
               id="rows"
               name="rows"
               type="number"
-              min="1"
-              max="50"
+              min={TABLE_SIZE_MIN}
+              max={TABLE_SIZE_MAX}
               value={formik.values.rows}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
-              className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 ${
+              className={`${INPUT_BASE_CLASSES} ${
                 formik.errors.rows && formik.touched.rows
-                  ? 'border-red-500 focus:ring-red-500'
-                  : 'border-gray-300 focus:ring-blue-500'
+                  ? INPUT_ERROR_CLASSES
+                  : INPUT_NORMAL_CLASSES
               }`}
             />
             {formik.errors.rows && formik.touched.rows && (
@@ -82,21 +86,21 @@ const TableSizeForm = ({ onApply, initialConfig }: TableSizeFormProps) => {
               htmlFor="cols"
               className="block text-sm font-medium text-gray-700 mb-2"
             >
-              Количество столбцов (1-50)
+              Количество столбцов ({TABLE_SIZE_MIN}-{TABLE_SIZE_MAX})
             </label>
             <input
               id="cols"
               name="cols"
               type="number"
-              min="1"
-              max="50"
+              min={TABLE_SIZE_MIN}
+              max={TABLE_SIZE_MAX}
               value={formik.values.cols}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
-              className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 ${
+              className={`${INPUT_BASE_CLASSES} ${
                 formik.errors.cols && formik.touched.cols
-                  ? 'border-red-500 focus:ring-red-500'
-                  : 'border-gray-300 focus:ring-blue-500'
+                  ? INPUT_ERROR_CLASSES
+                  : INPUT_NORMAL_CLASSES
               }`}
             />
             {formik.errors.cols && formik.touched.cols && (
@@ -105,10 +109,9 @@ const TableSizeForm = ({ onApply, initialConfig }: TableSizeFormProps) => {
           </div>
         </div>
 
-        {/* Кнопка Применить */}
         <button
           type="submit"
-          className="w-full sm:w-auto px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors font-medium mt-4"
+          className={`w-full sm:w-auto ${BUTTON_PRIMARY_CLASSES} mt-4`}
         >
           Применить
         </button>
@@ -117,5 +120,5 @@ const TableSizeForm = ({ onApply, initialConfig }: TableSizeFormProps) => {
   );
 };
 
-export default TableSizeForm;
+export default TableGeneratorSizeForm;
 

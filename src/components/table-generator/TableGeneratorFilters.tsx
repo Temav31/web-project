@@ -1,37 +1,42 @@
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { TableFilter, SortDirection, FilterTarget } from '../../types';
+import { INPUT_BASE_CLASSES, INPUT_ERROR_CLASSES, INPUT_NORMAL_CLASSES, BUTTON_SUCCESS_CLASSES, BUTTON_SECONDARY_CLASSES } from '../../constants';
 
-type TableFiltersProps = {
-  filter: FilterFormValues;
+/**
+ * Компонент фильтрации таблицы
+ */
+
+type TableGeneratorFiltersProps = {
+  filter: TableGeneratorFilterValues;
   onFilterChange: (filter: TableFilter) => void;
-  onApplyFilter: () => void;
+  onApplyFilter: (filter: TableGeneratorFilterValues) => void;
   onResetFilter: () => void;
   maxRows: number;
   maxCols: number;
-}
+};
 
-export type FilterFormValues = {
+export type TableGeneratorFilterValues = {
   direction: SortDirection;
   target: FilterTarget;
   targetIndex: number;
 };
 
-export const defaultFilterValues: FilterFormValues = {
+export const defaultTableGeneratorFilterValues: TableGeneratorFilterValues = {
   direction: 'none',
   target: 'all',
   targetIndex: 0,
 };
 
-const TableFilters = ({
+const TableGeneratorFilters = ({
   filter,
   onFilterChange,
   onApplyFilter,
   onResetFilter,
   maxRows,
   maxCols,
-}: TableFiltersProps) => {
-  const formik = useFormik<FilterFormValues>({
+}: TableGeneratorFiltersProps) => {
+  const formik = useFormik<TableGeneratorFilterValues>({
     initialValues: {
       direction: filter.direction,
       target: filter.target,
@@ -58,20 +63,20 @@ const TableFilters = ({
           then: (schema) => schema.max(maxCols - 1, `Индекс должен быть от 0 до ${maxCols - 1}`),
         }),
     }),
-    onSubmit: (values: FilterFormValues) => {
-      const newFilter: TableFilter = {
+    onSubmit: (values: TableGeneratorFilterValues) => {
+      const newTableGeneratorFilter: TableFilter = {
         direction: values.direction,
         target: values.target,
         targetIndex: values.target === 'all' ? undefined : values.targetIndex,
       };
-      onFilterChange(newFilter);
-      onApplyFilter();
+      onFilterChange(newTableGeneratorFilter);
+      onApplyFilter(values);
     },
   });
 
-  const handleReset = () => {
+  const handleResetTableGeneratorFilter = () => {
     formik.resetForm({
-      values: defaultFilterValues,
+      values: defaultTableGeneratorFilterValues,
     });
     onResetFilter();
   };
@@ -97,8 +102,8 @@ const TableFilters = ({
               onBlur={formik.handleBlur}
               className={`w-full pl-3 pr-10 py-2 border rounded-md focus:outline-none focus:ring-2 ${
                 formik.errors.direction && formik.touched.direction
-                  ? 'border-red-500 focus:ring-red-500'
-                  : 'border-gray-300 focus:ring-blue-500'
+                  ? INPUT_ERROR_CLASSES
+                  : INPUT_NORMAL_CLASSES
               }`}
             >
               <option value="none">Без сортировки</option>
@@ -129,8 +134,8 @@ const TableFilters = ({
               onBlur={formik.handleBlur}
               className={`w-full pl-3 pr-10 py-2 border rounded-md focus:outline-none focus:ring-2 ${
                 formik.errors.target && formik.touched.target
-                  ? 'border-red-500 focus:ring-red-500'
-                  : 'border-gray-300 focus:ring-blue-500'
+                  ? INPUT_ERROR_CLASSES
+                  : INPUT_NORMAL_CLASSES
               }`}
             >
               <option value="all">Вся таблица</option>
@@ -156,10 +161,10 @@ const TableFilters = ({
                 value={formik.values.targetIndex}
                 onChange={formik.handleChange}
                 onBlur={formik.handleBlur}
-                className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 ${
+                className={`${INPUT_BASE_CLASSES} ${
                   formik.errors.targetIndex && formik.touched.targetIndex
-                    ? 'border-red-500 focus:ring-red-500'
-                    : 'border-gray-300 focus:ring-blue-500'
+                    ? INPUT_ERROR_CLASSES
+                    : INPUT_NORMAL_CLASSES
                 }`}
               >
                 {Array.from({ length: maxRows }, (_, i) => (
@@ -188,10 +193,10 @@ const TableFilters = ({
                 value={formik.values.targetIndex}
                 onChange={formik.handleChange}
                 onBlur={formik.handleBlur}
-                className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 ${
+                className={`${INPUT_BASE_CLASSES} ${
                   formik.errors.targetIndex && formik.touched.targetIndex
-                    ? 'border-red-500 focus:ring-red-500'
-                    : 'border-gray-300 focus:ring-blue-500'
+                    ? INPUT_ERROR_CLASSES
+                    : INPUT_NORMAL_CLASSES
                 }`}
               >
                 {Array.from({ length: maxCols }, (_, i) => (
@@ -211,14 +216,14 @@ const TableFilters = ({
         <div className="flex flex-col sm:flex-row gap-3 mt-4">
           <button
             type="submit"
-            className="flex-1 sm:flex-none px-6 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors font-medium"
+            className={`flex-1 sm:flex-none ${BUTTON_SUCCESS_CLASSES}`}
           >
             Применить фильтр
           </button>
           <button
             type="button"
-            onClick={handleReset}
-            className="flex-1 sm:flex-none px-6 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700 transition-colors font-medium"
+            onClick={handleResetTableGeneratorFilter}
+            className={`flex-1 sm:flex-none ${BUTTON_SECONDARY_CLASSES}`}
           >
             Сбросить фильтр
           </button>
@@ -228,5 +233,5 @@ const TableFilters = ({
   );
 };
 
-export default TableFilters;
+export default TableGeneratorFilters;
 

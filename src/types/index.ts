@@ -1,11 +1,10 @@
-// Типы для таблиц
-export interface TableCell {
+export type TableCell = {
   value: number;
   rowIndex: number;
   colIndex: number;
 }
 
-export interface TableConfig {
+export type TableConfig = {
   rows: number;
   cols: number;
 }
@@ -13,22 +12,19 @@ export interface TableConfig {
 export type SortDirection = 'asc' | 'desc' | 'none';
 export type FilterTarget = 'all' | 'row' | 'column';
 
-export interface TableFilter {
+export type TableFilter = {
   direction: SortDirection;
   target: FilterTarget;
-  targetIndex?: number; // индекс строки или колонки
+  targetIndex?: number;
 }
 
-// Типы для графиков
-export interface ChartPoint {
+export type ChartPoint = {
   x: number;
   y: number;
 }
 
-export interface ChartConfig {
+export type ChartConfig = {
   mode: 'manual' | 'function';
-  gridX: number;
-  gridY: number;
   points?: ChartPoint[];
   functionExpression?: string;
   xValues?: number[];

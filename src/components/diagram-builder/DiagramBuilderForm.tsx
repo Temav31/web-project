@@ -1,29 +1,30 @@
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { ChartConfig, ChartPoint } from '../../types';
+import { INPUT_BASE_CLASSES, INPUT_ERROR_CLASSES, INPUT_NORMAL_CLASSES, BUTTON_PRIMARY_CLASSES, BUTTON_DANGER_CLASSES } from '../../constants';
 
-interface ChartControlsProps {
+/**
+ * Компонент формы для построения графика
+ */
+
+type DiagramBuilderFormProps = {
   config: ChartConfig;
   onConfigChange: (config: ChartConfig) => void;
-  onApply: () => void;
-}
+  onApply: (config: ChartConfig) => void;
+};
 
-type FormValues = {
+type DiagramFormValues = {
   mode: 'manual' | 'function';
-  gridX: number;
-  gridY: number;
-  points: ChartPoint[];
+  points: Array<{ x: string; y: string }>;
   functionExpression: string;
   xValuesInput: string;
 };
 
-const ChartControls = ({ config, onConfigChange, onApply }: ChartControlsProps) => {
-  const formik = useFormik<FormValues>({
+const DiagramBuilderForm = ({ config, onConfigChange, onApply }: DiagramBuilderFormProps) => {
+  const formik = useFormik<DiagramFormValues>({
     initialValues: {
       mode: config.mode,
-      gridX: config.gridX,
-      gridY: config.gridY,
-      points: config.points || [],
+      points: (config.points || []).map(p => ({ x: p.x.toString(), y: p.y.toString() })),
       functionExpression: config.functionExpression || '',
       xValuesInput: config.xValues?.join(', ') || '',
     },
@@ -32,19 +33,17 @@ const ChartControls = ({ config, onConfigChange, onApply }: ChartControlsProps) 
     validateOnBlur: true,
     validationSchema: Yup.object({
       mode: Yup.string().oneOf(['manual', 'function']).required('Обязательное поле'),
-      gridX: Yup.number()
-        .typeError('Должно быть числом')
-        .min(1, 'Должно быть не менее 1')
-        .max(50, 'Должно быть не более 50')
-        .required('Обязательное поле'),
-      gridY: Yup.number()
-        .typeError('Должно быть числом')
-        .min(1, 'Должно быть не менее 1')
-        .max(50, 'Должно быть не более 50')
-        .required('Обязательное поле'),
       points: Yup.array().when('mode', {
         is: 'manual',
-        then: (schema) => schema.min(1, 'Добавьте хотя бы одну точку'),
+        then: (schema) => 
+          schema
+            .min(1, 'Добавьте хотя бы одну точку')
+            .of(
+              Yup.object().shape({
+                x: Yup.string().required(),
+                y: Yup.string().required(),
+              })
+            ),
         otherwise: (schema) => schema.notRequired(),
       }),
       functionExpression: Yup.string().when('mode', {
@@ -69,11 +68,17 @@ const ChartControls = ({ config, onConfigChange, onApply }: ChartControlsProps) 
       }),
     }),
     onSubmit: (values) => {
-      const newConfig: ChartConfig = {
+      // Конвертируем строковые значения точек в числа
+      const pointsAsNumbers: ChartPoint[] = values.mode === 'manual' 
+        ? values.points.map(p => ({
+            x: p.x === '' ? 0 : (parseFloat(p.x) || 0),
+            y: p.y === '' ? 0 : (parseFloat(p.y) || 0),
+          }))
+        : [];
+
+      const newDiagramConfig: ChartConfig = {
         mode: values.mode,
-        gridX: values.gridX,
-        gridY: values.gridY,
-        points: values.mode === 'manual' ? values.points : undefined,
+        points: values.mode === 'manual' ? pointsAsNumbers : undefined,
         functionExpression: values.mode === 'function' ? values.functionExpression : undefined,
         xValues:
           values.mode === 'function'
@@ -83,28 +88,38 @@ const ChartControls = ({ config, onConfigChange, onApply }: ChartControlsProps) 
                 .filter(v => !isNaN(v))
             : undefined,
       };
-      onConfigChange(newConfig);
-      onApply();
+      onConfigChange(newDiagramConfig);
+      onApply(newDiagramConfig);
     },
   });
 
-  const addManualPoint = () => {
-    const newPoints = [...formik.values.points, { x: 0, y: 0 }];
+  const addDiagramPoint = () => {
+    const newPoints = [...formik.values.points, { x: '0', y: '0' }];
     formik.setFieldValue('points', newPoints);
   };
 
-  const removeManualPoint = (index: number) => {
+  const removeDiagramPoint = (index: number) => {
     const newPoints = formik.values.points.filter((_, i) => i !== index);
     formik.setFieldValue('points', newPoints);
   };
 
-  const handlePointChange = (index: number, field: 'x' | 'y', value: number) => {
+  const handleDiagramPointChange = (index: number, field: 'x' | 'y', value: string) => {
     const newPoints = [...formik.values.points];
     newPoints[index] = { ...newPoints[index], [field]: value };
     formik.setFieldValue('points', newPoints);
   };
 
-  const handleModeChange = (mode: 'manual' | 'function') => {
+  const handleDiagramPointBlur = (index: number, field: 'x' | 'y') => {
+    const currentValue = formik.values.points[index]?.[field] || '';
+    
+    if (currentValue.trim() === '') {
+      const newPoints = [...formik.values.points];
+      newPoints[index] = { ...newPoints[index], [field]: '0' };
+      formik.setFieldValue('points', newPoints);
+    }
+  };
+
+  const handleDiagramModeChange = (mode: 'manual' | 'function') => {
     formik.setFieldValue('mode', mode);
     if (mode === 'manual') {
       formik.setFieldValue('points', []);
@@ -138,13 +153,13 @@ const ChartControls = ({ config, onConfigChange, onApply }: ChartControlsProps) 
             value={formik.values.mode}
             onChange={(e) => {
               formik.handleChange(e);
-              handleModeChange(e.target.value as 'manual' | 'function');
+              handleDiagramModeChange(e.target.value as 'manual' | 'function');
             }}
             onBlur={formik.handleBlur}
-            className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 ${
+            className={`${INPUT_BASE_CLASSES} ${
               formik.errors.mode && formik.touched.mode
-                ? 'border-red-500 focus:ring-red-500'
-                : 'border-gray-300 focus:ring-blue-500'
+                ? INPUT_ERROR_CLASSES
+                : INPUT_NORMAL_CLASSES
             }`}
           >
             <option value="manual">Ручной ввод точек</option>
@@ -155,62 +170,6 @@ const ChartControls = ({ config, onConfigChange, onApply }: ChartControlsProps) 
           )}
         </div>
 
-        {/* Настройки сетки */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label
-              htmlFor="gridX"
-              className="block text-sm font-medium text-gray-700 mb-2"
-            >
-              Количество ячеек по OX (1-50)
-            </label>
-            <input
-              id="gridX"
-              name="gridX"
-              type="number"
-              min="1"
-              max="50"
-              value={formik.values.gridX}
-              onChange={formik.handleChange}
-              onBlur={formik.handleBlur}
-              className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 ${
-                formik.errors.gridX && formik.touched.gridX
-                  ? 'border-red-500 focus:ring-red-500'
-                  : 'border-gray-300 focus:ring-blue-500'
-              }`}
-            />
-            {formik.errors.gridX && formik.touched.gridX && (
-              <div className="mt-1 text-sm text-red-600">{formik.errors.gridX}</div>
-            )}
-          </div>
-
-          <div>
-            <label
-              htmlFor="gridY"
-              className="block text-sm font-medium text-gray-700 mb-2"
-            >
-              Количество ячеек по OY (1-50)
-            </label>
-            <input
-              id="gridY"
-              name="gridY"
-              type="number"
-              min="1"
-              max="50"
-              value={formik.values.gridY}
-              onChange={formik.handleChange}
-              onBlur={formik.handleBlur}
-              className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 ${
-                formik.errors.gridY && formik.touched.gridY
-                  ? 'border-red-500 focus:ring-red-500'
-                  : 'border-gray-300 focus:ring-blue-500'
-              }`}
-            />
-            {formik.errors.gridY && formik.touched.gridY && (
-              <div className="mt-1 text-sm text-red-600">{formik.errors.gridY}</div>
-            )}
-          </div>
-        </div>
 
         {/* Ручной ввод точек */}
         {formik.values.mode === 'manual' && (
@@ -221,7 +180,7 @@ const ChartControls = ({ config, onConfigChange, onApply }: ChartControlsProps) 
               </h4>
               <button
                 type="button"
-                onClick={addManualPoint}
+                onClick={addDiagramPoint}
                 className="px-4 py-1 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors text-sm"
               >
                 + Добавить точку
@@ -241,24 +200,22 @@ const ChartControls = ({ config, onConfigChange, onApply }: ChartControlsProps) 
                     type="number"
                     placeholder="X"
                     value={point.x}
-                    onChange={(e) =>
-                      handlePointChange(index, 'x', parseFloat(e.target.value) || 0)
-                    }
+                    onChange={(e) => handleDiagramPointChange(index, 'x', e.target.value)}
+                    onBlur={() => handleDiagramPointBlur(index, 'x')}
                     className="flex-1 px-2 py-1 border border-gray-300 rounded text-sm"
                   />
                   <input
                     type="number"
                     placeholder="Y"
                     value={point.y}
-                    onChange={(e) =>
-                      handlePointChange(index, 'y', parseFloat(e.target.value) || 0)
-                    }
+                    onChange={(e) => handleDiagramPointChange(index, 'y', e.target.value)}
+                    onBlur={() => handleDiagramPointBlur(index, 'y')}
                     className="flex-1 px-2 py-1 border border-gray-300 rounded text-sm"
                   />
                   <button
                     type="button"
-                    onClick={() => removeManualPoint(index)}
-                    className="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700 transition-colors text-sm"
+                    onClick={() => removeDiagramPoint(index)}
+                    className={BUTTON_DANGER_CLASSES}
                   >
                     Удалить
                   </button>
@@ -296,10 +253,10 @@ const ChartControls = ({ config, onConfigChange, onApply }: ChartControlsProps) 
                 onChange={formik.handleChange}
                 onBlur={formik.handleBlur}
                 placeholder="Например: x * 2, x + 5, x * x"
-                className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 ${
+                className={`${INPUT_BASE_CLASSES} ${
                   formik.errors.functionExpression && formik.touched.functionExpression
-                    ? 'border-red-500 focus:ring-red-500'
-                    : 'border-gray-300 focus:ring-blue-500'
+                    ? INPUT_ERROR_CLASSES
+                    : INPUT_NORMAL_CLASSES
                 }`}
               />
               {formik.errors.functionExpression && formik.touched.functionExpression && (
@@ -327,10 +284,10 @@ const ChartControls = ({ config, onConfigChange, onApply }: ChartControlsProps) 
                 onChange={formik.handleChange}
                 onBlur={formik.handleBlur}
                 placeholder="Например: 1, 2, 3, 4, 5"
-                className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 ${
+                className={`${INPUT_BASE_CLASSES} ${
                   formik.errors.xValuesInput && formik.touched.xValuesInput
-                    ? 'border-red-500 focus:ring-red-500'
-                    : 'border-gray-300 focus:ring-blue-500'
+                    ? INPUT_ERROR_CLASSES
+                    : INPUT_NORMAL_CLASSES
                 }`}
               />
               {formik.errors.xValuesInput && formik.touched.xValuesInput && (
@@ -348,7 +305,7 @@ const ChartControls = ({ config, onConfigChange, onApply }: ChartControlsProps) 
         {/* Кнопка Применить */}
         <button
           type="submit"
-          className="w-full sm:w-auto px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors font-medium mt-4"
+          className={`w-full sm:w-auto ${BUTTON_PRIMARY_CLASSES} mt-4`}
         >
           Применить
         </button>
@@ -357,5 +314,5 @@ const ChartControls = ({ config, onConfigChange, onApply }: ChartControlsProps) 
   );
 };
 
-export default ChartControls;
+export default DiagramBuilderForm;
 

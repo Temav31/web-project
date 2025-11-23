@@ -1,28 +1,30 @@
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { ChartPoint } from '../../types';
 
-interface ChartDisplayProps {
-  data: ChartPoint[];
-  gridX: number;
-  gridY: number;
-}
+/**
+ * Компонент для отображения линейного графика
+*/
 
-const ChartDisplay = ({ data, gridX, gridY }: ChartDisplayProps) => {
+type DiagramBuilderChartProps = {
+  data: ChartPoint[];
+};
+
+const DiagramBuilderChart = ({ data }: DiagramBuilderChartProps) => {
   // Сортируем данные по x для корректного отображения линии
-  const sortedData = [...data].sort((a, b) => a.x - b.x);
+  const sortedDiagramData = [...data].sort((a, b) => a.x - b.x);
 
   // Вычисляем min и max для добавления отступов
-  const xValues = sortedData.map(d => d.x);
-  const yValues = sortedData.map(d => d.y);
+  const xValues = sortedDiagramData.map(d => d.x);
+  const yValues = sortedDiagramData.map(d => d.y);
   const xMin = Math.min(...xValues);
   const xMax = Math.max(...xValues);
   const yMin = Math.min(...yValues);
   const yMax = Math.max(...yValues);
 
-  // Вычисляем отступы (5% от диапазона)
+  // Вычисляем отступы (5% от диапазона для оси X, 10% для оси Y)
   const xRange = xMax - xMin;
   const yRange = yMax - yMin;
-  const xPadding = xRange * 0.05 || 1; // Минимум 1, если диапазон равен 0
+  const xPadding = xRange * 0.05 || 1;
   const yPadding = yRange * 0.10 || 1;
 
   return (
@@ -33,7 +35,7 @@ const ChartDisplay = ({ data, gridX, gridY }: ChartDisplayProps) => {
       <div className="w-full h-64 sm:h-96">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart
-            data={sortedData}
+            data={sortedDiagramData}
             margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
           >
             <CartesianGrid strokeDasharray="3 3" />
@@ -70,5 +72,5 @@ const ChartDisplay = ({ data, gridX, gridY }: ChartDisplayProps) => {
   );
 };
 
-export default ChartDisplay;
+export default DiagramBuilderChart;
 

@@ -1,29 +1,23 @@
 import { Random, MersenneTwister19937 } from 'random-js';
 import { TableCell, SortDirection } from '../types';
+import { TABLE_VALUE_MIN, TABLE_VALUE_MAX } from '../constants';
 
-// Создаем экземпляр Random с Mersenne Twister engine
-// Это обеспечивает высокое качество случайных чисел
 const random = new Random(MersenneTwister19937.autoSeed());
 
 /**
- * Генерирует случайное число от -100 до 100
- * Использует RandomJS с Mersenne Twister алгоритмом для высокого качества случайности
+ * Генерирует случайное число в заданном диапазоне
  */
 export const generateRandomValue = (): number => {
-  // integer(min, max) генерирует целое число в диапазоне [min, max] включительно
-  return random.integer(-100, 100);
+  return random.integer(TABLE_VALUE_MIN, TABLE_VALUE_MAX);
 };
 
 /**
- * Создает двумерный массив ячеек таблицы
- * Каждая ячейка получает уникальное случайное значение с использованием RandomJS
+ * Создает двумерный массив ячеек таблицы с случайными значениями
  */
 export const generateTableData = (rows: number, cols: number): TableCell[][] => {
-  // RandomJS гарантирует высокое качество случайных чисел
-  // Каждый вызов integer() дает независимое случайное значение
   return Array.from({ length: rows }, (_, rowIndex) =>
     Array.from({ length: cols }, (_, colIndex) => ({
-      value: random.integer(-100, 100),
+      value: random.integer(TABLE_VALUE_MIN, TABLE_VALUE_MAX),
       rowIndex,
       colIndex,
     }))
@@ -96,9 +90,9 @@ const sortColumn = (table: TableCell[][], colIndex: number, direction: SortDirec
 };
 
 /**
- * Применяет фильтрацию к таблице
+ * Применяет сортировку к таблице
  */
-export const applyTableFilter = (
+export const applyTableSort = (
   table: TableCell[][],
   direction: SortDirection,
   target: 'all' | 'row' | 'column',
